@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Chatbot</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        body {
+            background-color: #f4f7f6;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+        .chat-container {
+            width: 100%;
+            max-width: 450px;
+            height: 600px;
+            background: #ffffff;
+            border-radius: 12px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            display: flex;
+            flex-content: space-between;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .chat-header {
+            background: #007bff;
+            color: white;
+            padding: 15px;
+            text-align: center;
+            font-size: 1.2rem;
+            font-weight: bold;
+        }
+        .chat-messages {
+            flex: 1;
+            padding: 15px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .message {
+            max-width: 80%;
+            padding: 10px 14px;
+            border-radius: 15px;
+            font-size: 0.95rem;
+            line-height: 1.4;
+            word-wrap: break-word;
+        }
+        .user-message {
+            background: #007bff;
+            color: white;
+            align-self: flex-end;
+            border-bottom-right-radius: 2px;
+        }
+        .bot-message {
+            background: #e9ecef;
+            color: #333;
+            align-self: flex-start;
+            border-bottom-left-radius: 2px;
+        }
+        .chat-input-area {
+            display: flex;
+            padding: 15px;
+            background: #fff;
+            border-top: 1px solid #eee;
+        }
+        .chat-input-area input {
+            flex: 1;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 20px;
+            outline: none;
+            font-size: 0.95rem;
+            padding-left: 15px;
+        }
+        .chat-input-area button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 0 15px;
+            margin-left: 8px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background 0.2s;
+        }
+        .chat-input-area button:hover {
+            background: #0056b3;
+        }
+        .chat-input-area button:disabled {
+            background: #cccccc;
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+<body>
+
+<div class="chat-container">
+    <div class="chat-header">AI Assistant</div>
+    <div class="chat-messages" id="chatMessages">
+        <div class="message bot-message">Halo! Ada yang bisa saya bantu hari ini?</div>
+    </div>
+    <div class="chat-input-area">
+        <input type="text" id="userInput" placeholder="Ketik pesan di sini..." autocomplete="off">
+        <button id="sendBtn" onclick="sendMessage()">Kirim</button>
+    </div>
+</div>
+
+<script>
+    const API_KEY = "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";
+    const API_URL = "https://groq.com";
+    
+    const chatMessages = document.getElementById('chatMessages');
+    const userInput = document.getElementById('userInput');
+    const sendBtn = document.getElementById('sendBtn');
+
+    // Mengizinkan kirim pesan dengan tombol Enter
+    userInput.addEventListener("keypress", function(event) {
+        if (event.key === "Enter") {
+            sendMessage();
+        }
+    });
+
+    async function sendMessage() {
+        const text = userInput.value.trim();
+        if (!text) return;
+
+        // Tampilkan pesan user di layar
+        appendMessage(text, 'user-message');
+        userInput.value = '';
+        
+        // Kunci input dan tombol selama loading
+        userInput.disabled = true;
+        sendBtn.disabled = true;
+
+        // Tampilkan indikator loading bot
+        const loadingDiv = appendMessage('Sedang berpikir...', 'bot-message');
+
+        try {
+            const response = await fetch(API_URL, {
+                method: "POST",
+                headers: {
+                    "Authorization": `Bearer ${API_KEY}`,
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    model: "llama-3.3-70b-versatile",
+                    messages: [{ role: "user", content: text }]
+                })
+            });
+
+            const data = await response.json();
+            
+            // Hapus teks loading dan ganti dengan respon asli
+            loadingDiv.remove();
+
+            if (data.choices && data.choices[0].message) {
+                appendMessage(data.choices[0].message.content, 'bot-message');
+            } else {
+                appendMessage("Maaf, terjadi kesalahan sistem.", 'bot-message');
+            }
+
+        } catch (error) {
+            console.error(error);
+            loadingDiv.remove();
+            appendMessage("Gagal terhubung ke server AI.", 'bot-message');
+        } finally {
+            // Buka kembali input dan tombol
+            userInput.disabled = false;
+            sendBtn.disabled = false;
+            userInput.focus();
+        }
+    }
+
+    function appendMessage(text, className) {
+        const messageDiv = document.createElement('div');
+        messageDiv.classList.add('message', className);
+        messageDiv.innerText = text;
+        chatMessages.appendChild(messageDiv);
+        
+        // Auto scroll ke pesan paling bawah
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+        return messageDiv;
+    }
+</script>
+
+</body>
+</html>
